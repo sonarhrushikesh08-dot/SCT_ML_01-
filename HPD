@@ -1,0 +1,93 @@
+#importing all the required library
+import pandas as pd
+import numpy as np
+import matplotlib
+import matplotlib.pyplot as plt
+#setting parameters for the graph
+matplotlib.rcParams["figure.figsize"] = (20, 10)
+#loading data set as CSV File 
+df1 = pd.read_csv(r"C:\Users\Administrator\Desktop\archive.zip.csv")
+df1.groupby('Title')['Title'].agg('count')
+
+df2 = df1[['Title', 'Price', 'Carpet_Area', 'Floor','Society']]
+#removing missing values
+df3=df2.dropna()
+df3.isnull().sum()
+df3['bhk'] = df3['Title'].apply(lambda x: int(x.split()[0]))#extracting the bhk feature
+#checking for the float values in carpet area
+def is_float(x):
+    try:
+        float(x)
+    except:
+        return False
+    return True
+df3[~df3['Carpet_Area'].apply(is_float)].head(5)
+#convertng the carpet area into number 
+def convert_sqft_to_num(x):
+    try:
+        x = str(x).replace('sqft', '').strip()
+        return float(x)
+    except:
+        return np.nan
+   
+df4 = df3.copy()
+df4['Carpet_Area'] = df4['Carpet_Area'].apply(convert_sqft_to_num)
+
+#conveting price into numeric format
+def convert_price(price):
+    price = str(price).strip()
+
+    if 'Cr' in price:
+        return float(price.replace('Cr','').strip()) * 100
+
+    elif 'Lac' in price:
+        return float(price.replace('Lac','').strip())
+
+    return np.nan
+df4['Price'] = df4['Price'].apply(convert_price)
+
+#featuring 
+df5 = df4.copy()
+df5['price_per_sqft'] = (
+    df5['Price'] * 100000
+) / df5['Carpet_Area']
+df5['sqft_per_bhk'] = df5['Carpet_Area'] / df5['bhk']
+#removing outliners 
+df6 = df5[df5['sqft_per_bhk'] >= 250]
+#cleaning the floor data
+def convert_floor(x):
+    x = str(x)
+
+    if 'out of' in x:
+        try:
+            return int(x.split(' out of ')[0])
+        except:
+            return np.nan
+
+    if 'Ground' in x:
+        return 0
+
+    if 'Basement' in x:
+        return -1
+
+    return np.nan
+df6['floor_num'] = df6['Floor'].apply(convert_floor)
+#machine learning model 
+from sklearn.linear_model import LinearRegression #import the linear regression model
+
+X = df6[['Carpet_Area']]
+y = df6['Price']
+
+model = LinearRegression()
+model.fit(X, y)
+#visualization of data
+plt.figure(figsize=(10,6))
+plt.scatter(X, y, alpha=0.5)
+plt.plot(X, model.predict(X))
+#labels on the graph
+plt.xlabel("Carpet Area (sqft)")
+plt.ylabel("Price (Lakh)")
+plt.title("Linear Regression Fit")
+plt.grid(True)
+
+plt.show()
