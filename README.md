@@ -72,13 +72,6 @@ The regression line represents the model's predicted trend.
 - Linear Regression successfully identified the relationship between area and price.
 - Additional features such as location and society can further improve prediction accuracy.
 
-📁 Project Structure
-House-Price-Prediction/
-│
-├── house_price_prediction.py
-├── README.md
-├── requirements.txt
-└── dataset.csv
 
 🔮 Future Improvements
 - Add multiple features such as location and society.
